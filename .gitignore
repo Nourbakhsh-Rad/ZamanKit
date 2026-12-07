@@ -1,0 +1,6 @@
+extras/test/test_calendar
+extras/test/test_tz
+extras/test/test_tzbuilder
+extras/test/test_datetime
+__pycache__/
+*.o
