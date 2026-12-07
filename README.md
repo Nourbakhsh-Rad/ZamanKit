@@ -21,6 +21,7 @@ displays or tasks can use it at the same time, each with its own time zone.
   33-year arithmetic cycle and matches an independent implementation of the official calendar for every day of 1300-1499.
 - **Time zones from POSIX TZ strings**: `Mm.w.d`, `Jn` and `n` rules, quoted names such as `<+0330>`, rule times beyond 24 h,
   negative DST, both hemispheres. UTC to local and local to UTC, with a status for repeated and skipped local times.
+- **A readable summary of a zone** (`TzInfo.h`): give a POSIX string, get names, offsets, the DST rules in words, the DST start and end of the year and the next change.
 - **A TZ string builder** for settings screens: a POSIX string from "the 1st Sunday of March at 23:30" or "20 March at 23:00".
 - **Parsers**: ISO 8601 (extended and basic), numeric dates, named months, HTTP dates, times, zone offsets, build stamps.
 - **Codecs**: Unix seconds / milliseconds / microseconds, DS3231 and DS1307 registers (BCD), NMEA time and date, NTP
@@ -66,6 +67,7 @@ if (parseDateTime("20/03/2026 11:30 PM +03:30", f) == DtStatus::Ok) {   // day f
 | `ZamanCalendar.h` | `Calendar`, `CalDate`, `CalTime`; `isLeapYear`, `daysInMonth`, `dayOfYear`, `isValidDate`, `nextDay`, `toDays` / `fromDays` (the pivot), `convert`, `jalaliToGregorian`, `gregorianToJalali`, `dayOfWeek`, `toJalaliWeekday`, `julianDayNumber`, `modifiedJulianDay`, `toUnix` / `fromUnix`, `parseYmd`, `formatYmd`, `formatHms`, `jalaliMonthName`, `jalaliWeekdayName`, 12/24 h and second stepping |
 | `TzRule.h` | `TzRule` (`parse`, `fromString`, `utcOffsetAt`, `transitions`), `toLocal`, `toUtc`, `LocalTime`; the civil calendar helpers `daysFromCivil`, `civilFromDays`, `unixFromCivil` |
 | `TzBuilder.h` | `buildPosixTz`, `buildTzRule`, `TzTransition` |
+| `TzInfo.h` | `describeTz` (string or `TzRule` to `TzInfo`), `TzChange`, `describeRule`, `formatUtcOffset` |
 | `DateTimeParse.h` | `parseDateTime`, `parseDate`, `parseTime`, `parseIso8601`, `parseHttpDate`, `parseBuildTimestamp`, `parseUtcOffset`, `monthFromName`, `weekdayFromName` |
 | `DateTimeCodec.h` | Unix units (`fromUnix`, `toUnix`, `guessUnixUnit`), RTC registers and BCD, NMEA, NTP (`ntpToUnixSec`, `unixToNtp`), FAT/DOS |
 | `DateInfo.h` | `weekdayOf`, `dayOfYear`, `isoWeek`, `julianDayNumber`, `nthWeekdayOfMonth`, `monthName`, `weekdayName` |
@@ -96,6 +98,32 @@ Supported: POSIX TZ strings with `Mm.w.d`, `Jn` and `n` rules, optional `/time` 
 southern-hemisphere zones. Iran has used UTC+03:30 all year since 2022: `"<+0330>-3:30"`. A repeated local time resolves to the DST
 reading (the first occurrence) unless `preferStd` is set; a skipped local time is read with the offset before the change
 (02:30 becomes 03:30).
+
+### What a POSIX TZ string means (`TzInfo.h`)
+
+For a settings page, an admin panel or a log: `describeTz()` reads a string and fills one structure.
+
+```cpp
+#include <TzInfo.h>
+using namespace zamankit;
+
+TzInfo info;
+if (describeTz("CET-1CEST,M3.5.0,M10.5.0/3", utcNow, info)) {
+  info.stdName, info.stdOffsetSec, info.stdOffsetText;   // "CET", 3600, "+01:00"
+  info.hasDst, info.dstName, info.dstOffsetText;         // true, "CEST", "+02:00"
+  info.dstSaveSec;                                       // 3600 (negative for "negative DST" zones)
+  info.start.rule;                                       // "last Sunday of March at 02:00"
+  info.start.utcSec, info.start.local;                   // 2026-03-29 01:00 UTC, local 03:00:00 CEST
+  info.end.rule, info.end.utcSec, info.end.local;        // DST end of the same year
+  info.next.toDst, info.next.utcSec, info.next.local;    // the first change after utcNow
+  info.now.hour, info.now.abbrev, info.now.isDst;        // the local time at utcNow
+}                                                        // false: the string is not valid
+```
+
+`start`, `end` and `next` are only filled when `hasDst` is true (`valid` tells). The rule text is `Mm.w.d` ("last Sunday of March at 02:00"),
+`Jn` ("day 79 of the year, 29 February not counted, at 23:00") or `n` ("day 60 of the year (0 = 1 January, 29 February counted), at 02:00");
+the time is the wall-clock time of the change as the rule gives it, so it may be below 00:00 or beyond 24:00. `formatUtcOffset()` and
+`describeRule()` are also available alone. A DST name without rules gets the POSIX default, the US rule (`EST5EDT`).
 
 ### Building a POSIX TZ string from user settings
 
@@ -157,6 +185,7 @@ names (`20 March 2026`, `Mar 20, 2026`), HTTP dates (`Fri, 20 Mar 2026 23:00:00 
 |---|---|---|
 | `JalaliConverter` | Gregorian <-> Jalali, names, leap years, text | AVR, ESP8266, ESP32 |
 | `TimeZones` | one UTC time in three zones, with DST and the Jalali date for Tehran | AVR, ESP8266, ESP32 |
+| `Tz_Info` | what a POSIX TZ string means: names, offsets, rules in words, DST start and end, next change | AVR, ESP8266, ESP32 |
 | `Tz_Builder` | a POSIX TZ string from user-level settings | ESP8266, ESP32 (`Serial.printf`) |
 | `DateTime_Parse` | type a date in almost any format; shows what was read and the Unix time | ESP8266, ESP32 (`Serial.printf`) |
 
@@ -170,7 +199,8 @@ cd extras/reference && python3 check_calendar.py && python3 check_zones.py && py
 ```
 
 The unit tests cover the calendar module, the POSIX TZ engine (both hemispheres, repeated and skipped local times, 1969, dates
-beyond 2038), the builder (a sweep of over 300 generated zones that must parse back with the same meaning) and the text
+beyond 2038), the builder (a sweep of over 300 generated zones that must parse back with the same meaning), the zone summary (rule texts,
+and for nine zones and over 100 times each: `next` is the first change after that time, checked against `TzRule`) and the text
 helpers (all formats, the codecs and 300 000 random strings).
 
 The reference checks compare ZamanKit with independent implementations, see [`extras/reference`](extras/reference/README.md):

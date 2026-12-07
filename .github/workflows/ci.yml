@@ -44,6 +44,7 @@ jobs:
             sketches: |
               - examples/JalaliConverter
               - examples/TimeZones
+              - examples/Tz_Info
           - fqbn: esp32:esp32:esp32
             platforms: |
               - name: esp32:esp32

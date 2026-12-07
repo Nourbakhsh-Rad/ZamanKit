@@ -11,6 +11,7 @@ First public release.
 - **Time zones** (`TzRule.h`): POSIX TZ strings (`Mm.w.d`, `Jn`, `n` rules, quoted names, rule times beyond 24 h, negative DST),
   UTC to local and local to UTC with an Ok / Ambiguous / Nonexistent status, DST transitions of a year.
 - **TZ builder** (`TzBuilder.h`): a POSIX TZ string from user-level settings (weekday rule or date rule), checked by parsing it back.
+- **Zone summary** (`TzInfo.h`): `describeTz()` turns a POSIX TZ string (or a `TzRule`) into names, offsets, the DST rules in words, the DST start and end of the year and the next change; `describeRule()`, `formatUtcOffset()`.
 - **Text** (`DateTimeParse.h`): ISO 8601, numeric and named-month dates, HTTP dates, times, zone offsets, build stamps.
 - **Codecs** (`DateTimeCodec.h`): Unix seconds / milliseconds / microseconds, DS3231 / DS1307 registers, BCD, NMEA, NTP timestamps with era
   handling, FAT/DOS date and time.

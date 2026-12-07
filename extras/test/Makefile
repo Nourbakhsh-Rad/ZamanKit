@@ -6,7 +6,7 @@ CXX      ?= g++
 SRC      := ../../src
 SOURCES  := $(wildcard $(SRC)/*.cpp)
 HEADERS  := $(wildcard $(SRC)/*.h)
-TESTS    := test_calendar test_tz test_tzbuilder test_datetime
+TESTS    := test_calendar test_tz test_tzbuilder test_tzinfo test_datetime
 CXXFLAGS ?= -std=c++11 -Wall -Wextra -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
 
 .PHONY: all strict lint run clean
@@ -17,7 +17,7 @@ strict:
 	$(MAKE) run CXXFLAGS="-std=c++11 -Wall -Wextra -Wpedantic -Werror -O1 -g"
 
 lint:
-	$(CXX) -std=c++11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -fsyntax-only -I$(SRC) $(SRC)/ZamanCalendar.cpp
+	$(CXX) -std=c++11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -fsyntax-only -I$(SRC) $(SRC)/ZamanCalendar.cpp $(SRC)/TzInfo.cpp
 
 %: %.cpp $(SOURCES) $(HEADERS)
 	$(CXX) $(CXXFLAGS) -I$(SRC) -o $@ $< $(SOURCES)

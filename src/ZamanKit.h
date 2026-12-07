@@ -8,6 +8,7 @@
  *  - ZamanCalendar.h   Jalali and Gregorian calendars, conversion, Unix time
  *  - TzRule.h          POSIX TZ strings, DST, UTC <-> local time; civil calendar helpers
  *  - TzBuilder.h       POSIX TZ string from user-level settings
+ *  - TzInfo.h          a readable summary of a POSIX TZ string (for settings pages and logs)
  *  - DateTimeParse.h   dates, times and zones from text (ISO 8601, HTTP, ...)
  *  - DateTimeCodec.h   Unix units, RTC BCD registers, NMEA, NTP, FAT/DOS
  *  - DateInfo.h        weekday, day of year, ISO week, names, n-th weekday
@@ -22,5 +23,6 @@
 #include "DateTimeFields.h"
 #include "DateTimeParse.h"
 #include "TzBuilder.h"
+#include "TzInfo.h"
 #include "TzRule.h"
 #include "ZamanCalendar.h"
